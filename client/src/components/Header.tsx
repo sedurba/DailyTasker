@@ -13,20 +13,15 @@ import TaskForm from "./TaskForm";
 interface HeaderProps {
   onAddTask: (data: { title: string; priority: "high" | "medium" | "low" }) => void;
   activeTaskCount?: number;
+  onOpenAddDialog?: () => void;
 }
 
-export default function Header({ onAddTask, activeTaskCount = 0 }: HeaderProps) {
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
+export default function Header({ onAddTask, activeTaskCount = 0, onOpenAddDialog }: HeaderProps) {
   const [isDark, setIsDark] = useState(false);
 
   const toggleTheme = () => {
     setIsDark(!isDark);
     document.documentElement.classList.toggle("dark");
-  };
-
-  const handleAddTask = (data: { title: string; priority: "high" | "medium" | "low" }) => {
-    onAddTask(data);
-    setIsDialogOpen(false);
   };
 
   return (
@@ -56,7 +51,7 @@ export default function Header({ onAddTask, activeTaskCount = 0 }: HeaderProps) 
             >
               {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
             </Button>
-            <Button onClick={() => setIsDialogOpen(true)} data-testid="button-add-task">
+            <Button onClick={onOpenAddDialog} data-testid="button-add-task">
               <Plus className="h-4 w-4 mr-2" />
               <span className="hidden sm:inline">Nova Tarefa</span>
               <span className="sm:hidden">Nova</span>
@@ -64,22 +59,6 @@ export default function Header({ onAddTask, activeTaskCount = 0 }: HeaderProps) 
           </div>
         </div>
       </header>
-
-      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent data-testid="dialog-add-task">
-          <DialogHeader>
-            <DialogTitle>Adicionar Nova Tarefa</DialogTitle>
-            <DialogDescription>
-              Crie uma nova tarefa e organize seu dia.
-            </DialogDescription>
-          </DialogHeader>
-          <TaskForm
-            onSubmit={handleAddTask}
-            onCancel={() => setIsDialogOpen(false)}
-            submitLabel="Adicionar"
-          />
-        </DialogContent>
-      </Dialog>
     </>
   );
 }
