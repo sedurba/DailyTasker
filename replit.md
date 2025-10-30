@@ -1,120 +1,220 @@
-# Daily Activities Task Manager
+# Aplicativo de Controle de Atividades Diárias
 
-## Overview
+## Visão Geral
 
-A Portuguese-language daily task management application built with React, Express, and TypeScript. The application allows users to create, edit, complete, and delete tasks with priority levels (high, medium, low). It features a clean, Material Design-inspired interface with filtering capabilities and real-time task statistics.
+Aplicativo web completo para gerenciamento de tarefas diárias em português. Permite criar, editar, concluir e excluir tarefas com sistema de prioridades e filtros. Interface limpa e responsiva com design Material inspirado.
 
-## User Preferences
+## Funcionalidades Principais
 
-Preferred communication style: Simple, everyday language.
+- ✅ Criar tarefas com título e prioridade (alta, média, baixa)
+- ✅ Editar tarefas existentes
+- ✅ Marcar tarefas como concluídas/pendentes
+- ✅ Excluir tarefas
+- ✅ Filtrar por status (todas/ativas/concluídas)
+- ✅ Estatísticas em tempo real (total, concluídas, ativas, taxa de conclusão)
+- ✅ Interface responsiva com modo claro/escuro
+- ✅ Estado vazio informativo
+- ✅ Notificações de feedback (toast)
 
-## System Architecture
+## Arquitetura Técnica
 
-### Frontend Architecture
+### Stack Frontend
+- **Framework**: React 18 com TypeScript
+- **Roteamento**: Wouter
+- **State Management**: TanStack Query v5 para dados do servidor
+- **UI**: Shadcn/ui + Radix UI + Tailwind CSS
+- **Formulários**: React Hook Form + Zod validation
+- **Build**: Vite
 
-**Framework & Build Tool**
-- React 18 with TypeScript for type safety and component-based UI development
-- Vite as the build tool and development server for fast HMR (Hot Module Replacement)
-- Wouter for client-side routing (lightweight alternative to React Router)
+### Stack Backend
+- **Framework**: Express.js
+- **Validação**: Zod schemas
+- **Storage**: In-memory (MemStorage) - pronto para PostgreSQL
+- **API**: RESTful com validação de tipos
 
-**State Management**
-- TanStack Query (React Query) v5 for server state management, caching, and data synchronization
-- Local component state with React hooks for UI state
-- Query invalidation strategy ensures data consistency after mutations
+### Estrutura de Dados
 
-**UI Component Library**
-- Shadcn/ui components with Radix UI primitives for accessible, customizable components
-- "New York" style variant with neutral base color scheme
-- Tailwind CSS for utility-first styling with custom design tokens
+**Task Schema** (shared/schema.ts):
+```typescript
+{
+  id: string (UUID)
+  title: string
+  completed: boolean
+  priority: "high" | "medium" | "low"
+}
+```
 
-**Form Management**
-- React Hook Form for performant form handling with minimal re-renders
-- Zod for runtime schema validation and TypeScript type inference
-- @hookform/resolvers integration for seamless validation
+### Endpoints da API
 
-**Design System**
-- Inter font family via Google Fonts CDN for consistent typography
-- Custom CSS variables for theming (light/dark mode support)
-- Material Design principles adapted for productivity-focused UX
-- Responsive design with mobile-first approach (breakpoint: 768px)
+- `GET /api/tasks` - Lista todas as tarefas
+- `GET /api/tasks/:id` - Busca uma tarefa específica
+- `POST /api/tasks` - Cria nova tarefa
+  - Body: `{ title: string, priority: string, completed: boolean }`
+- `PUT /api/tasks/:id` - Atualiza tarefa (suporta updates parciais)
+  - Body: `{ title?: string, priority?: string, completed?: boolean }`
+- `DELETE /api/tasks/:id` - Remove uma tarefa
 
-### Backend Architecture
+## Componentes React
 
-**Server Framework**
-- Express.js with TypeScript for RESTful API
-- ESM (ES Modules) throughout the codebase
-- Custom middleware for request logging and JSON parsing with raw body capture
+### Componentes Principais
+- **Home** (`pages/Home.tsx`) - Página principal com integração completa
+- **Header** - Barra superior com botão de adicionar e alternador de tema
+- **TaskList** - Lista de tarefas com interações
+- **TaskForm** - Formulário reutilizável para criar/editar
+- **FilterTabs** - Abas de filtro com contadores
+- **StatsCard** - Cards de estatísticas
+- **EmptyState** - Estado vazio quando não há tarefas
 
-**API Design**
-- RESTful endpoints for CRUD operations on tasks:
-  - GET /api/tasks - Retrieve all tasks
-  - GET /api/tasks/:id - Retrieve single task
-  - POST /api/tasks - Create new task
-  - PUT /api/tasks/:id - Update existing task
-  - DELETE /api/tasks/:id - Delete task
-- Zod schema validation on all incoming data
-- Consistent error responses with appropriate HTTP status codes
+### Padrões de Design
+- Componentes reutilizáveis e composíveis
+- Props tipadas com TypeScript
+- Data-testid em elementos interativos
+- Elevação visual em hover (hover-elevate)
+- Feedback visual imediato nas interações
 
-**Data Layer**
-- Interface-based storage abstraction (IStorage) for flexibility
-- Current implementation: In-memory storage (MemStorage) using Map data structure
-- Schema-driven approach with shared types between client and server
-- Prepared for database integration via storage interface pattern
+## Estado e Sincronização
 
-### Data Storage Solutions
+### TanStack Query
+- Query key: `["/api/tasks"]`
+- Invalidação automática após mutations
+- Loading states e error handling
+- Toast notifications para feedback do usuário
 
-**Schema Definition**
-- Drizzle ORM with PostgreSQL dialect configured
-- Schema defined in shared/schema.ts for type safety across stack
-- Task entity with fields: id (UUID), title (text), completed (boolean), priority (text)
-- Zod schemas auto-generated from Drizzle schema for validation
+### Mutations
+- `createTaskMutation` - Adicionar tarefa
+- `updateTaskMutation` - Atualizar/toggle tarefa
+- `deleteTaskMutation` - Remover tarefa
 
-**Database Configuration**
-- PostgreSQL as target database (via Neon serverless driver)
-- Connection pooling ready via @neondatabase/serverless
-- Migration system configured with drizzle-kit
-- Environment-based configuration (DATABASE_URL)
+## Sistema de Storage
 
-**Current State vs. Production**
-- Development: MemStorage for rapid iteration without database dependency
-- Production-ready: Storage interface allows swapping to PostgreSQL implementation without client changes
-- Session management prepared with connect-pg-simple for PostgreSQL-backed sessions
+### Interface IStorage (server/storage.ts)
+```typescript
+interface IStorage {
+  getTasks(): Promise<Task[]>
+  getTask(id: string): Promise<Task | undefined>
+  createTask(task: InsertTask): Promise<Task>
+  updateTask(id: string, task: Partial<InsertTask>): Promise<Task | undefined>
+  deleteTask(id: string): Promise<boolean>
+}
+```
 
-### Authentication & Authorization
+### Implementação Atual
+- **MemStorage**: Armazenamento em memória usando Map
+- Dados perdidos ao reiniciar o servidor
+- Ideal para desenvolvimento e testes
 
-**Current Implementation**
-- No authentication system implemented (single-user application)
-- Express session configuration prepared but not active
-- Cookie-based session infrastructure in dependencies (connect-pg-simple)
+### Migração para PostgreSQL
+O código está preparado para migração:
+1. Schema já definido com Drizzle ORM
+2. Interface IStorage abstrai implementação
+3. Basta implementar DbStorage usando o schema existente
 
-**Future Considerations**
-- Session middleware configured for easy activation
-- User context can be added to storage methods
-- Multi-tenancy support possible via user_id foreign key in tasks table
+## Design System
 
-### External Dependencies
+### Cores e Tema
+- Sistema de cores baseado em HSL para dark mode
+- Tokens semânticos (primary, secondary, destructive)
+- Badges coloridos por prioridade:
+  - Alta: Vermelho (destructive)
+  - Média: Amarelo
+  - Baixa: Azul (primary)
 
-**Third-Party UI Libraries**
-- Radix UI primitives (20+ components) for accessible, unstyled components
-- Lucide React for icon library (tree-shakeable SVG icons)
-- embla-carousel-react for carousel functionality
-- cmdk for command palette/search interface
-- date-fns for date manipulation and formatting
+### Espaçamento e Layout
+- Container máximo: 4xl (896px)
+- Padding responsivo: px-4 md:px-6
+- Grid de stats: 1-2-4 colunas (mobile-tablet-desktop)
+- Gap consistente: 2-4 unidades
 
-**Development Tools**
-- Replit-specific plugins:
-  - @replit/vite-plugin-runtime-error-modal for error overlay
-  - @replit/vite-plugin-cartographer for code navigation
-  - @replit/vite-plugin-dev-banner for development mode indicator
-- PostCSS with Tailwind CSS and Autoprefixer
-- esbuild for server-side bundling in production
+### Tipografia
+- Font: Inter (Google Fonts)
+- Hierarquia clara com tamanhos bem definidos
+- Text color em 3 níveis (default, muted, tertiary)
 
-**Validation & Type Safety**
-- Zod for runtime validation throughout the application
-- drizzle-zod for automatic Zod schema generation from database schema
-- TypeScript strict mode enabled with ESNext module resolution
+## Experiência do Usuário
 
-**HTTP Client**
-- Native Fetch API with custom apiRequest wrapper
-- Credential inclusion for future session support
-- Centralized error handling with status code checking
+### Estados Interativos
+- Hover states com elevação sutil
+- Loading states durante operações
+- Estados vazios informativos
+- Feedback imediato via toast
+
+### Responsividade
+- Mobile-first design
+- Breakpoints: sm (640px), md (768px), lg (1024px)
+- Botões e textos adaptáveis
+- Grid fluido de estatísticas
+
+### Acessibilidade
+- Labels em todos os inputs
+- Estrutura semântica HTML
+- Contraste adequado de cores
+- Keyboard navigation
+- Data-testid para testes automatizados
+
+## Testes
+
+### End-to-End (Playwright)
+Testes completos validados:
+- ✅ Criação de tarefas
+- ✅ Edição de tarefas
+- ✅ Toggle de conclusão
+- ✅ Exclusão de tarefas
+- ✅ Filtros funcionando
+- ✅ Atualização de estatísticas
+- ✅ Estados vazios
+- ✅ Dialogs e formulários
+
+## Como Executar
+
+```bash
+npm run dev
+```
+
+O servidor estará disponível em `http://localhost:5000`
+
+## Próximos Passos Sugeridos
+
+### Funcionalidades
+- [ ] Adicionar datas de vencimento
+- [ ] Sistema de categorias/tags
+- [ ] Busca por texto
+- [ ] Drag & drop para reordenar
+- [ ] Arquivar tarefas antigas
+
+### Persistência
+- [ ] Migrar para PostgreSQL
+- [ ] Implementar migrations com Drizzle
+- [ ] Sistema de autenticação (multi-usuário)
+- [ ] Backup automático
+
+### Melhorias UX
+- [ ] Animações de transição
+- [ ] Atalhos de teclado
+- [ ] Dark mode persistente
+- [ ] Export/import de tarefas
+
+## Estrutura de Arquivos
+
+```
+├── client/
+│   ├── src/
+│   │   ├── components/      # Componentes React reutilizáveis
+│   │   ├── pages/          # Páginas da aplicação
+│   │   ├── lib/            # Query client e utilitários
+│   │   └── hooks/          # Custom hooks
+├── server/
+│   ├── routes.ts           # Rotas da API
+│   ├── storage.ts          # Interface e implementação storage
+│   └── index.ts            # Servidor Express
+├── shared/
+│   └── schema.ts           # Schemas Zod e tipos TypeScript
+└── replit.md               # Esta documentação
+```
+
+## Notas de Desenvolvimento
+
+- Interface já preparada para múltiplos storages
+- Validação consistente entre client e server via Zod
+- Updates parciais suportados (updateTaskSchema)
+- Cache invalidation automática via React Query
+- Componentes com exemplos para documentação
